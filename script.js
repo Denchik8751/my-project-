@@ -32,6 +32,7 @@ const products = [
 const cart = new Map();
 const productGrid = document.getElementById("productGrid");
 const cartButton = document.getElementById("cartButton");
+const bulkAddButton = document.getElementById("bulkAddButton");
 const cartModal = document.getElementById("cartModal");
 const closeCart = document.getElementById("closeCart");
 const cartItems = document.getElementById("cartItems");
@@ -53,19 +54,28 @@ function renderProducts() {
           <h3>${product.name}</h3>
           <p>${product.description}</p>
           <div class="price">${formatPrice(product.price)}</div>
-          <button data-id="${product.id}">Добавить в корзину</button>
+          <button type="button" class="add-to-cart" data-id="${product.id}">Добавить в корзину</button>
         </div>
       </article>`
     )
     .join("");
-
-  productGrid.querySelectorAll("button").forEach((button) => {
-    button.addEventListener("click", () => {
-      const id = Number(button.dataset.id);
-      addToCart(id);
-    });
-  });
 }
+
+productGrid.addEventListener("click", (event) => {
+  const target = event.target;
+  const button = target instanceof Element ? target.closest("button.add-to-cart") : null;
+  if (!button || !productGrid.contains(button)) {
+    return;
+  }
+
+  const id = Number(button.dataset.id);
+  if (Number.isNaN(id)) {
+    console.warn("Неверный идентификатор товара для корзины", button.dataset.id);
+    return;
+  }
+
+  addToCart(id);
+});
 
 function updateCartCount() {
   let totalCount = 0;
@@ -116,12 +126,27 @@ function renderCart() {
   updateCartTotal();
 }
 
-function addToCart(id) {
-  cart.set(id, (cart.get(id) || 0) + 1);
+function addToCart(id, quantity = 1) {
+  const product = products.find((item) => item.id === id);
+  if (!product) {
+    console.warn("Попытка добавить в корзину несуществующий товар", id);
+    return;
+  }
+
+  cart.set(id, (cart.get(id) || 0) + quantity);
   updateCartCount();
   renderCart();
   openCart();
 }
+
+bulkAddButton.addEventListener("click", () => {
+  products.forEach((product) => {
+    cart.set(product.id, (cart.get(product.id) || 0) + 10);
+  });
+  updateCartCount();
+  renderCart();
+  openCart();
+});
 
 function removeFromCart(id) {
   cart.delete(id);
@@ -163,4 +188,5 @@ checkoutButton.addEventListener("click", () => {
 });
 
 renderProducts();
+renderCart();
 renderCart();
